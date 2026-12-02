@@ -10,19 +10,21 @@ import zst4d.leaffix.compat.rlf.RLFoliageCrossQuadCulling;
 /**
  * Optional integration with RLFoliage's custom ModelRenderer.
  *
- * The target is deliberately pseudo so LeafFix does not require RLFoliage to
- * be installed or present at compile time. Minecraft method references inside
- * the target still need normal SRG remapping.
+ * The target is deliberately pseudo and non-remapped so LeafFix does not
+ * require RLFoliage at compile time. The BufferBuilder call uses its explicit
+ * 1.12.2 SRG name.
  */
 @Pseudo
-@Mixin(targets = "betterfoliage.render.ModelRenderer")
+@Mixin(targets = "betterfoliage.render.ModelRenderer", remap = false)
 public abstract class RLFoliageModelRendererMixin {
     @Redirect(
         method = "render",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/BufferBuilder;endVertex()V"
-        )
+            target = "Lnet/minecraft/client/renderer/BufferBuilder;func_181675_d()V",
+            remap = false
+        ),
+        remap = false
     )
     private void leaffix$captureCrossQuadVertex(BufferBuilder buffer) {
         RLFoliageCrossQuadCulling.capture(this, buffer);
