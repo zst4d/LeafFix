@@ -22,7 +22,7 @@ public final class LeafFaceCullingTransformer implements IClassTransformer {
             + "Lnet/minecraft/util/EnumFacing;)Z";
 
     private static final String HOOK_OWNER =
-        "zst4d/leaffix/core/LeafFaceCulling";
+        "zst4d/leaffix/hooks/LeafFaceCulling";
     private static final String HOOK_NAME = "shouldSideBeRendered";
     private static final String HOOK_DESC =
         "(Lnet/minecraft/block/state/IBlockState;"

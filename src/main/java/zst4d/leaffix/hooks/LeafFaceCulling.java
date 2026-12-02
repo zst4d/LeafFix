@@ -1,4 +1,4 @@
-package zst4d.leaffix.core;
+package zst4d.leaffix.hooks;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
