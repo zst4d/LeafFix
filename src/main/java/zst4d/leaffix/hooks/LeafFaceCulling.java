@@ -1,5 +1,6 @@
 package zst4d.leaffix.hooks;
 
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -10,10 +11,9 @@ public final class LeafFaceCulling {
     }
 
     /**
-     * Preserves vanilla/Forge visibility rules, then removes one of the two
-     * coincident faces between adjacent leaves. Keeping one face is important
-     * for cutout leaf textures: removing both can create a clear sightline
-     * through stacked leaves.
+     * Suppresses the shared face on both sides of an adjacent leaf pair.
+     * Exposed faces still use the block's original vanilla/Forge visibility
+     * rules.
      */
     public static boolean shouldSideBeRendered(
         IBlockState state,
@@ -21,49 +21,38 @@ public final class LeafFaceCulling {
         BlockPos pos,
         EnumFacing side
     ) {
-        if (!state.shouldSideBeRendered(world, pos, side)) {
-            return false;
-        }
+        if (isLeaves(state, world, pos)) {
+            // Reuse Minecraft's pooled mutable position for the neighbor
+            // lookup, avoiding an immutable BlockPos allocation per face.
+            BlockPos.PooledMutableBlockPos adjacentPos = BlockPos.PooledMutableBlockPos.retain(
+                pos.getX() + side.getXOffset(),
+                pos.getY() + side.getYOffset(),
+                pos.getZ() + side.getZOffset()
+            );
 
-        if (!state.getBlock().isLeaves(state, world, pos)) {
-            return true;
-        }
-
-        // Reuse Minecraft's pooled mutable positions instead of allocating an
-        // immutable BlockPos for every face-neighbor lookup.
-        BlockPos.PooledMutableBlockPos adjacentPos = BlockPos.PooledMutableBlockPos.retain(
-            pos.getX() + side.getXOffset(),
-            pos.getY() + side.getYOffset(),
-            pos.getZ() + side.getZOffset()
-        );
-
-        try {
-            IBlockState adjacentState = world.getBlockState(adjacentPos);
-            if (!adjacentState.getBlock().isLeaves(adjacentState, world, adjacentPos)) {
-                return true;
+            try {
+                IBlockState adjacentState = world.getBlockState(adjacentPos);
+                if (isLeaves(adjacentState, world, adjacentPos)) {
+                    // Cull the shared plane from both adjacent leaf blocks.
+                    return false;
+                }
+            } finally {
+                adjacentPos.release();
             }
-
-            // Stable ownership: exactly one block in each adjacent pair
-            // renders the shared plane, independent of render order.
-            return isBefore(pos, adjacentPos);
-        } finally {
-            adjacentPos.release();
         }
+
+        // Keep the original block-specific visibility behavior for exposed
+        // leaf faces and for every non-leaf block.
+        return state.shouldSideBeRendered(world, pos, side);
     }
 
-    private static boolean isBefore(BlockPos first, BlockPos second) {
-        int x = first.getX();
-        int otherX = second.getX();
-        if (x != otherX) {
-            return x < otherX;
-        }
-
-        int y = first.getY();
-        int otherY = second.getY();
-        if (y != otherY) {
-            return y < otherY;
-        }
-
-        return first.getZ() < second.getZ();
+    /**
+     * Forge's isLeaves hook is the primary compatibility path. Material.LEAVES
+     * is a fallback for leaf blocks that use the correct material but omit
+     * the Forge hook.
+     */
+    private static boolean isLeaves(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return state.getMaterial() == Material.LEAVES
+            || state.getBlock().isLeaves(state, world, pos);
     }
 }
