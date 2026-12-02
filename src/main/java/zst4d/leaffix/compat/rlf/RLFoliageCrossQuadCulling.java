@@ -66,8 +66,10 @@ public final class RLFoliageCrossQuadCulling {
             return;
         }
 
+        Access access;
+        VertexData vertex;
         try {
-            Access access = accessFor(modelRenderer.getClass());
+            access = accessFor(modelRenderer.getClass());
 
             if (session.vertexCount == 0 && !matchesContext(session, access, modelRenderer)) {
                 buffer.endVertex();
@@ -76,19 +78,23 @@ public final class RLFoliageCrossQuadCulling {
             }
 
             Object renderVertex = access.renderVertex.get(modelRenderer);
-            VertexData vertex = readVertex(renderVertex, access);
-            session.pending[session.vertexCount++] = vertex;
-            session.buffer = buffer;
-
-            if (session.vertexCount == 4) {
-                emitClippedQuad(session, buffer);
-                session.vertexCount = 0;
-                session.buffer = null;
-            }
+            vertex = readVertex(renderVertex, access);
         } catch (Exception ignored) {
             flushPending(session, buffer);
             buffer.endVertex();
             session.disabled = true;
+            return;
+        }
+
+        session.pending[session.vertexCount++] = vertex;
+        session.buffer = buffer;
+
+        if (session.vertexCount == 4) {
+            List<VertexData> original = new ArrayList<>(4);
+            Collections.addAll(original, session.pending);
+            session.vertexCount = 0;
+            session.buffer = null;
+            emitClippedQuad(session, buffer, original);
         }
     }
 
@@ -174,31 +180,37 @@ public final class RLFoliageCrossQuadCulling {
         );
     }
 
-    private static void emitClippedQuad(Session session, BufferBuilder buffer) {
-        List<VertexData> original = new ArrayList<>(4);
-        Collections.addAll(original, session.pending);
-
-        ensureRelevantOccluders(session, original);
-
-        List<List<VertexData>> polygons = new ArrayList<>();
-        polygons.add(original);
+    private static void emitClippedQuad(Session session, BufferBuilder buffer, List<VertexData> original) {
+        List<List<VertexData>> polygons;
         boolean clipped = false;
 
-        for (Aabb box : session.occluders) {
-            List<List<VertexData>> next = new ArrayList<>();
-            for (List<VertexData> polygon : polygons) {
-                if (!intersectsBox(polygon, box)) {
-                    next.add(polygon);
-                    continue;
-                }
+        try {
+            ensureRelevantOccluders(session, original);
 
-                clipped = true;
-                next.addAll(subtractBox(polygon, box));
+            polygons = new ArrayList<>();
+            polygons.add(original);
+
+            for (Aabb box : session.occluders) {
+                List<List<VertexData>> next = new ArrayList<>();
+                for (List<VertexData> polygon : polygons) {
+                    if (!intersectsBox(polygon, box)) {
+                        next.add(polygon);
+                        continue;
+                    }
+
+                    clipped = true;
+                    next.addAll(subtractBox(polygon, box));
+                }
+                polygons = next;
+                if (polygons.isEmpty()) {
+                    break;
+                }
             }
-            polygons = next;
-            if (polygons.isEmpty()) {
-                break;
-            }
+        } catch (RuntimeException ignored) {
+            // Geometry/query failures must not drop foliage. The unmodified
+            // shaded quad is a safe fallback.
+            emitOriginal(buffer, original);
+            return;
         }
 
         if (!clipped) {
