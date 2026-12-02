@@ -4,11 +4,12 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:2.3-SNAPSHOT'
+        classpath 'net.minecraftforge.gradle:ForgeGradle:5.1.77'
     }
 }
 
-apply plugin: 'net.minecraftforge.gradle.forge'
+apply plugin: 'java'
+apply plugin: 'net.minecraftforge.gradle'
 
 version = '0.1.0'
 group = 'zst4d.leaffix'
@@ -16,24 +17,29 @@ archivesBaseName = 'LeafFix'
 
 sourceCompatibility = targetCompatibility = '1.8'
 
+repositories {
+    maven { url = 'https://maven.minecraftforge.net' }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
+}
+
 minecraft {
-    version = '1.12.2-14.23.5.2860'
-    runDir = 'run'
-    mappings = 'snapshot_20171003'
+    mappings channel: 'stable', version: '39-1.12'
 }
 
 processResources {
     inputs.property 'version', project.version
     inputs.property 'mcversion', '1.12.2'
 
-    from(sourceSets.main.resources.srcDirs) {
-        include 'mcmod.info'
+    filesMatching('mcmod.info') {
         expand 'version': project.version, 'mcversion': '1.12.2'
     }
+}
 
-    from(sourceSets.main.resources.srcDirs) {
-        exclude 'mcmod.info'
-    }
+sourceSets.all {
+    output.resourcesDir = output.classesDirs.getFiles().iterator().next()
 }
 
 jar {
