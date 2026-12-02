@@ -10,8 +10,10 @@ public final class LeafFaceCulling {
     }
 
     /**
-     * Preserves the block's own visibility rules and only skips the shared
-     * face when both blocks identify themselves as leaves through Forge.
+     * Preserves vanilla/Forge visibility rules, then removes one of the two
+     * coincident faces between adjacent leaves. Keeping one face is important
+     * for cutout leaf textures: removing both can create a clear sightline
+     * through stacked leaves.
      */
     public static boolean shouldSideBeRendered(
         IBlockState state,
@@ -29,7 +31,28 @@ public final class LeafFaceCulling {
 
         BlockPos adjacentPos = pos.offset(side);
         IBlockState adjacentState = world.getBlockState(adjacentPos);
+        if (!adjacentState.getBlock().isLeaves(adjacentState, world, adjacentPos)) {
+            return true;
+        }
 
-        return !adjacentState.getBlock().isLeaves(adjacentState, world, adjacentPos);
+        // Stable ownership: exactly one block in each adjacent pair renders
+        // the shared plane, independent of render order.
+        return isBefore(pos, adjacentPos);
+    }
+
+    private static boolean isBefore(BlockPos first, BlockPos second) {
+        int x = first.getX();
+        int otherX = second.getX();
+        if (x != otherX) {
+            return x < otherX;
+        }
+
+        int y = first.getY();
+        int otherY = second.getY();
+        if (y != otherY) {
+            return y < otherY;
+        }
+
+        return first.getZ() < second.getZ();
     }
 }
