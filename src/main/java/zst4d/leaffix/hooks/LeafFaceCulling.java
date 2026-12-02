@@ -29,15 +29,26 @@ public final class LeafFaceCulling {
             return true;
         }
 
-        BlockPos adjacentPos = pos.offset(side);
-        IBlockState adjacentState = world.getBlockState(adjacentPos);
-        if (!adjacentState.getBlock().isLeaves(adjacentState, world, adjacentPos)) {
-            return true;
-        }
+        // Reuse Minecraft's pooled mutable positions instead of allocating an
+        // immutable BlockPos for every face-neighbor lookup.
+        BlockPos.PooledMutableBlockPos adjacentPos = BlockPos.PooledMutableBlockPos.retain(
+            pos.getX() + side.getXOffset(),
+            pos.getY() + side.getYOffset(),
+            pos.getZ() + side.getZOffset()
+        );
 
-        // Stable ownership: exactly one block in each adjacent pair renders
-        // the shared plane, independent of render order.
-        return isBefore(pos, adjacentPos);
+        try {
+            IBlockState adjacentState = world.getBlockState(adjacentPos);
+            if (!adjacentState.getBlock().isLeaves(adjacentState, world, adjacentPos)) {
+                return true;
+            }
+
+            // Stable ownership: exactly one block in each adjacent pair
+            // renders the shared plane, independent of render order.
+            return isBefore(pos, adjacentPos);
+        } finally {
+            adjacentPos.release();
+        }
     }
 
     private static boolean isBefore(BlockPos first, BlockPos second) {
