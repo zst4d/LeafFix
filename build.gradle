@@ -44,7 +44,9 @@ jar {
             'Specification-Version': '1',
             'Implementation-Title': project.name,
             'Implementation-Version': project.version,
-            'Implementation-Vendor': 'zst4d'
+            'Implementation-Vendor': 'zst4d',
+            'FMLCorePlugin': 'zst4d.leaffix.core.LeafFixLoadingPlugin',
+            'FMLCorePluginContainsFMLMod': 'true'
         )
     }
 }
