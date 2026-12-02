@@ -1,0 +1,27 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '4.10.3'
+      - name: Build mod
+        run: gradle --no-daemon build
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: LeafFix
+          path: build/libs/LeafFix-*.jar
+          if-no-files-found: error
