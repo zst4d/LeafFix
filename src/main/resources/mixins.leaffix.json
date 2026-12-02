@@ -6,7 +6,9 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "BlockModelRendererMixin",
-    "ForgeBlockModelRendererMixin"
+    "ForgeBlockModelRendererMixin",
+    "compat.rlf.RLFoliageRenderLeavesMixin",
+    "compat.rlf.RLFoliageModelRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
