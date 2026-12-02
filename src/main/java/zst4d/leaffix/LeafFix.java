@@ -7,6 +7,7 @@ import net.minecraftforge.fml.common.Mod;
     name = LeafFix.NAME,
     version = LeafFix.VERSION,
     acceptedMinecraftVersions = "[1.12.2]",
+    dependencies = "required-after:mixinbooter@[12.4,)",
     clientSideOnly = true
 )
 public final class LeafFix {

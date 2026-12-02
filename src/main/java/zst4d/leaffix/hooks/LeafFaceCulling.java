@@ -10,8 +10,8 @@ public final class LeafFaceCulling {
     }
 
     /**
-     * Retains the block's normal side-visibility behavior, then removes a face
-     * when both the current block and the adjacent block identify as leaves.
+     * Preserves the block's own visibility rules and only skips the shared
+     * face when both blocks identify themselves as leaves through Forge.
      */
     public static boolean shouldSideBeRendered(
         IBlockState state,
