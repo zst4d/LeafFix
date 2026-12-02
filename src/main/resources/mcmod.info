@@ -1,0 +1,15 @@
+[
+  {
+    "modid": "leaffix",
+    "name": "LeafFix",
+    "description": "Lightweight leaf face culling for Minecraft 1.12.2.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "https://github.com/zst4d/LeafFix",
+    "authorList": ["zst4d"],
+    "credits": "",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]
